@@ -1,0 +1,28 @@
+cat > .gitignore <<'EOF'
+# Compiled binaries
+/bin/
+
+# Local Buildroot environment
+/buildroot/
+
+# Stock firmware and extracted filesystems
+/firmware/
+/extracted/
+
+# Local research and diagnostic data
+/hardware/
+/logs/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Local credentials
+.env
+*.key
+*.pem
+
+# Editor temporary files
+*.swp
+*~
+
