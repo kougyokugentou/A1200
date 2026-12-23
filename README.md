@@ -191,7 +191,13 @@ Restart normally without applying the temporary U-Boot override, and verify that
 
 The project has established a working Buildroot cross-compilation environment for native ARM hard-float (armhf) binaries. Bash, Coreutils and Sudo are being prepared alongside the existing system exploration and recovery tools.
 
-Future work includes native retro gaming applications, a homebrew launcher, and integration with the stock Amiga carousel.
+## Native Homebrew Launcher
+
+hblauncher allows THE A1200 to run native Linux homebrew
+applications while retaining access to the original Amiga carousel.
+
+- [Homebrew Launcher Documentation](homebrew/README.md)
+- [Download Precompiled Binaries](../../releases)
 
 ## License
 
