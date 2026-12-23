@@ -5,12 +5,10 @@ cat > .gitignore <<'EOF'
 # Local Buildroot environment
 /buildroot/
 
-# Stock firmware and extracted filesystems
-/firmware/
+# Extracted stock filesystem
 /extracted/
 
-# Local research and diagnostic data
-/hardware/
+# Diagnostic logs
 /logs/
 
 # Python cache
