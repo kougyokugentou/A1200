@@ -1,0 +1,51 @@
+#!/bin/sh
+
+case "$1" in
+    start)
+        busybox nohup "$0" run </dev/null \
+            >/tmp/hblauncher-boot.log 2>&1 &
+        exit 0
+        ;;
+
+    run)
+        [ -f /etc/hblauncher.disabled ] && exit 0
+        [ -x /usr/local/bin/hblauncher ] || exit 1
+
+        pid=""
+        tries=0
+
+        while [ "$tries" -lt 30 ]; do
+            set -- $(pidof manhattan)
+
+            if [ "$#" -eq 1 ] &&
+               [ -c /dev/input/event0 ] &&
+               ls -l "/proc/$1/fd" 2>/dev/null |
+                   grep -q '/dev/fb0$'; then
+                pid="$1"
+                break
+            fi
+
+            sleep 1
+            tries=$((tries + 1))
+        done
+
+        [ -n "$pid" ] || exit 1
+
+        sleep 5
+
+        trap 'kill -CONT "$pid" 2>/dev/null' EXIT
+        trap 'exit 130' HUP INT TERM
+
+        kill -STOP "$pid" || exit 1
+
+        /usr/local/bin/hblauncher
+        ;;
+
+    stop)
+        ;;
+
+    *)
+        echo "Usage: $0 {start|run|stop}"
+        exit 1
+        ;;
+esac
