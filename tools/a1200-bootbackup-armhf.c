@@ -2,6 +2,8 @@
  * Compile using the configured Buildroot toolchain, without -static/-nostdlib.
  * Run as root from the USB backup directory. Only read ioctls are issued.
  */
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (c) 2026 kougyokugentou */
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
