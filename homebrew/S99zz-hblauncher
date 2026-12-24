@@ -31,8 +31,6 @@ case "$1" in
 
         [ -n "$pid" ] || exit 1
 
-        sleep 5
-
         trap 'kill -CONT "$pid" 2>/dev/null' EXIT
         trap 'exit 130' HUP INT TERM
 
