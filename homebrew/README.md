@@ -13,6 +13,9 @@ hblauncher is a native Linux application launcher for THE A1200, allowing users 
 - Automatic startup into hblauncher.
 - Return to the original Amiga carousel.
 - No replacement of the original carousel or firmware binaries.
+- Switch between Homebrew Launcher and the stock carousel without rebooting.
+- Return to Homebrew Launcher through stock USB Media Access.
+- Preserve stock USB media and WHDLoad functionality.
 
 ### Download
 
@@ -31,7 +34,10 @@ The resulting directory structure should resemble:
 ```text
 USB_ROOT/
 ├── hblauncher
+├── hbsupervisor
 ├── S99zz-hblauncher
+├── Programs/
+│   └── Return to Homebrew.adf
 └── homebrew/
     └── fb-test/
         ├── launch
@@ -60,20 +66,18 @@ Remount the root filesystem as writable and install hblauncher and its startup s
 ```bash
 (
     set -e
-
     mount -o remount,rw /
     trap 'sync; mount -o remount,ro /' EXIT
 
     mkdir -p /usr/local/bin
 
-    cp /tmp/mnt/usb0/hblauncher \
-        /usr/local/bin/hblauncher
-
-    cp /tmp/mnt/usb0/S99zz-hblauncher \
-        /etc/init.d/S99zz-hblauncher
+    cp /tmp/mnt/usb0/hblauncher /usr/local/bin/hblauncher
+    cp /tmp/mnt/usb0/hbsupervisor /usr/local/bin/hbsupervisor
+    cp /tmp/mnt/usb0/S99zz-hblauncher /etc/init.d/.S99zz-hblauncher
 
     chmod 755 /usr/local/bin/hblauncher
-    chmod 755 /etc/init.d/S99zz-hblauncher
+    chmod 755 /usr/local/bin/hbsupervisor
+    chmod 755 /etc/init.d/.S99zz-hblauncher
 )
 ```
 
@@ -140,6 +144,26 @@ The title and description are displayed within hblauncher.
 
 USB drives do not need to be present during startup. Insert a USB drive and press F5 to discover available applications.
 
+### Returning to Homebrew
+
+Homebrew Launcher can be accessed again from the
+stock carousel without rebooting THE A1200.
+
+1. Press Esc in Homebrew Launcher to return to the
+   stock carousel.
+2. Open USB Media Access.
+3. Navigate to the Programs directory.
+4. Select and launch Return to Homebrew.
+5. Press Esc in Homebrew Launcher to return to the
+   stock carousel again.
+
+The supplied Return to Homebrew.adf acts as a marker
+for the native Homebrew supervisor. It is not a
+bootable Amiga application.
+
+Normal Amiga applications and WHDLoad titles
+continue to operate through Amiberry.
+
 ### Filesystem Compatibility
 
 | Partition table | Filesystem | Status |
@@ -156,23 +180,41 @@ Support for multiple simultaneous USB drives is implemented but pending hardware
 
 ### Boot Integration
 
-hblauncher is installed at:
+The Homebrew system consists of three installed components:
 
-```text
-/usr/local/bin/hblauncher
-```
+| Component | Installation path |
+|---|---|
+| Homebrew Launcher | `/usr/local/bin/hblauncher` |
+| Homebrew Supervisor | `/usr/local/bin/hbsupervisor` |
+| Startup script | `/etc/init.d/S99zz-hblauncher` |
 
-Automatic startup is accomplished through:
+The startup script waits for Manhattan to initialize
+its framebuffer and input devices before suspending
+it and launching hblauncher.
 
-```text
-/etc/init.d/S99zz-hblauncher
-```
+When hblauncher exits, Manhattan is resumed and
+hbsupervisor starts monitoring for Return to Homebrew
+requests.
 
-The startup script allows the existing Skyline startup procedure to complete and suspends Manhattan while hblauncher is active.
+The supervisor intercepts the designated Amiberry
+session, terminates it, suspends Manhattan and
+launches hblauncher. Manhattan is resumed again
+when hblauncher exits.
 
-Exiting hblauncher resumes Manhattan, returning the user to the original Amiga carousel.
+#### Boot Timing
 
-The existing `S99skyline` startup script and proprietary executables remain unmodified.
+Do not introduce an additional delay between
+Manhattan's readiness check and its suspension.
+
+Allowing Manhattan to attempt USB initialization
+before the initial Homebrew handoff can prevent
+stock USB Media Access from functioning correctly.
+
+#### Diagnostics
+
+Boot and supervisor output can be inspected over UART:
+
+    cat /tmp/hblauncher-boot.log
 
 ### Restoring Stock Startup
 
@@ -208,6 +250,14 @@ mkdir -p bin
 buildroot/output/host/bin/arm-buildroot-linux-gnueabihf-gcc \
     -Wall -Wextra -O2 -static \
     -o bin/hblauncher homebrew/hblauncher.c
+```
+
+To compile the Homebrew supervisor:
+
+```bash
+buildroot/output/host/bin/arm-buildroot-linux-gnueabihf-gcc \
+    -Wall -Wextra -O2 -static \
+    -o bin/hbsupervisor homebrew/hbsupervisor.c
 ```
 
 To compile the framebuffer test application:
