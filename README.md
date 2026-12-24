@@ -28,7 +28,7 @@ sudo apt install picocom
 
 Three exposed solder pads near the inside corner of the motherboard are marked RX, TX and GND, from left to right as viewed in the photograph below.
 
-![Location of the A1200 UART pads](images/a1200-uart-location.webp)
+![Location of the A1200 UART pads](<images/A1200 motherboard UART pad callouts.png>)
 
 ### Connecting the Flipper Zero
 
@@ -40,7 +40,7 @@ With THE A1200 powered off, connect the UART pads as follows:
 | TX | Pin 14 (RX) |
 | GND | Pin 11 (GND) |
 
-![UART connections between THE A1200 and Flipper Zero](images/uart-flipper-pinout.svg)
+![UART connections between THE A1200 and Flipper Zero](images/uart-flipper-pinout.png)
 
 Only RX, TX and GND are required. Do not connect a power supply pin. Verify the UART logic levels and adapter compatibility before using alternative hardware.
 
