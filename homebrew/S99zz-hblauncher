@@ -37,8 +37,14 @@ case "$1" in
         kill -STOP "$pid" || exit 1
 
         /usr/local/bin/hblauncher
-        ;;
 
+        kill -CONT "$pid" || exit 1
+        trap - EXIT HUP INT TERM
+
+        if [ -x /usr/local/bin/hbsupervisor ]; then
+            exec /usr/local/bin/hbsupervisor
+        fi
+        ;;
     stop)
         ;;
 
