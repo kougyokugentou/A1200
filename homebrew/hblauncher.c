@@ -36,7 +36,7 @@ struct display {
     size_t first, row;
 };
 
-/* 5x7 uppercase bitmap font; rows use five low-order bits. */
+/* 5x7 bitmap font; rows use five low-order bits. */
 static const unsigned char letters[26][7] = {
     {14,17,17,31,17,17,17}, {30,17,17,30,17,17,30},
     {14,17,16,16,16,17,14}, {30,17,17,17,17,17,30},
@@ -58,6 +58,39 @@ static const unsigned char digits[10][7] = {
     {2,6,10,18,31,2,2}, {31,16,16,30,1,1,30},
     {14,16,16,30,17,17,14}, {31,1,2,4,8,8,8},
     {14,17,17,14,17,17,14}, {14,17,17,15,1,1,14}
+};
+static const unsigned char lowercase[26][7] = {
+    {0,0,14,1,15,17,15}, {16,16,30,17,17,17,30},
+    {0,0,14,16,16,17,14}, {1,1,15,17,17,17,15},
+    {0,0,14,17,31,16,14}, {6,9,8,28,8,8,8},
+    {0,0,15,17,15,1,14}, {16,16,30,17,17,17,17},
+    {4,0,12,4,4,4,14}, {2,0,6,2,2,18,12},
+    {16,16,18,20,24,20,18}, {12,4,4,4,4,4,14},
+    {0,0,26,21,21,21,21}, {0,0,30,17,17,17,17},
+    {0,0,14,17,17,17,14}, {0,0,30,17,30,16,16},
+    {0,0,15,17,15,1,1}, {0,0,22,25,16,16,16},
+    {0,0,15,16,14,1,30}, {8,8,28,8,8,9,6},
+    {0,0,17,17,17,19,13}, {0,0,17,17,17,10,4},
+    {0,0,17,17,21,21,10}, {0,0,17,10,4,10,17},
+    {0,0,17,17,15,1,14}, {0,0,31,2,4,8,31}
+};
+static const unsigned char punctuation[95][7] = {
+    ['!'-32]={4,4,4,4,4,0,4}, ['"'-32]={10,10,10,0,0,0,0},
+    ['#'-32]={10,10,31,10,31,10,10}, ['$'-32]={4,15,20,14,5,30,4},
+    ['%'-32]={17,2,4,8,17,0,0}, ['&'-32]={12,18,20,8,21,18,13},
+    ['\''-32]={4,4,8,0,0,0,0}, ['('-32]={2,4,8,8,8,4,2},
+    [')'-32]={8,4,2,2,2,4,8}, ['*'-32]={0,21,14,31,14,21,0},
+    ['+'-32]={0,4,4,31,4,4,0}, [','-32]={0,0,0,0,4,4,8},
+    ['-'-32]={0,0,0,31,0,0,0}, ['.'-32]={0,0,0,0,0,6,6},
+    ['/'-32]={1,2,2,4,8,8,16}, [':'-32]={0,6,6,0,6,6,0},
+    [';'-32]={0,6,6,0,6,4,8}, ['<'-32]={1,2,4,8,4,2,1},
+    ['='-32]={0,0,31,0,31,0,0}, ['>'-32]={16,8,4,2,4,8,16},
+    ['?'-32]={14,17,1,2,4,0,4}, ['@'-32]={14,17,23,21,23,16,14},
+    ['['-32]={14,8,8,8,8,8,14}, ['\\'-32]={16,8,8,4,2,2,1},
+    [']'-32]={14,2,2,2,2,2,14}, ['^'-32]={4,10,17,0,0,0,0},
+    ['_'-32]={0,0,0,0,0,0,31}, [96-32]={8,4,2,0,0,0,0},
+    ['{'-32]={3,4,4,8,4,4,3}, ['|'-32]={4,4,4,4,4,4,4},
+    ['}'-32]={24,4,4,2,4,4,24}, ['~'-32]={0,0,9,22,0,0,0}
 };
 
 static int field_ok(struct fb_bitfield f)
@@ -166,22 +199,15 @@ static void rect(struct display *d, unsigned x, unsigned y,
 static void label(struct display *d, unsigned x, unsigned y, unsigned scale,
                   const char *s, unsigned color)
 {
-    static const unsigned char dot[7]={0,0,0,0,0,6,6};
-    static const unsigned char dash[7]={0,0,0,31,0,0,0};
-    static const unsigned char colon[7]={0,6,6,0,6,6,0};
-    static const unsigned char slash[7]={1,2,2,4,8,8,16};
-    static const unsigned char plus[7]={0,4,4,31,4,4,0};
     for (; *s && x + 5 * scale <= 604; ++s, x += 6 * scale) {
-        const unsigned char *glyph = NULL;
+        const unsigned char *glyph;
+        unsigned char c=(unsigned char)*s;
         unsigned i,j;
-        if (*s >= 'A' && *s <= 'Z') glyph = letters[*s-'A'];
-        if (*s >= '0' && *s <= '9') glyph = digits[*s-'0'];
-        if (*s=='.') glyph=dot;
-        if (*s=='-') glyph=dash;
-        if (*s==':') glyph=colon;
-        if (*s=='/') glyph=slash;
-        if (*s=='+') glyph=plus;
-        if (!glyph) continue;
+        if (c==' ') continue;
+        if (c>='A' && c<='Z') glyph=letters[c-'A'];
+        else if (c>='a' && c<='z') glyph=lowercase[c-'a'];
+        else if (c>='0' && c<='9') glyph=digits[c-'0'];
+        else glyph=punctuation[(c>=32 && c<=126?c:'?')-32];
         for (j=0;j<7;++j)
             for (i=0;i<5;++i)
                 if (glyph[j] & (1u << (4-i)))
@@ -589,26 +615,119 @@ static void description(struct display *d, unsigned y, const char *s)
     }
 }
 
-static void menu(struct display *d, int selected, int failed)
+static char title_error[256];
+#define LOG_SOURCE_LINES 20
+#define LOG_TAIL_BYTES 16384
+#define LOG_COLUMNS 94
+#define LOG_SCREEN_ROWS 20
+/* A tab expands to at most four cells. Include room for short source lines. */
+#define LOG_MAX_ROWS (LOG_TAIL_BYTES*4/LOG_COLUMNS+LOG_SOURCE_LINES+2)
+static struct {
+    char title[256];
+    char rows[LOG_MAX_ROWS][LOG_COLUMNS+1];
+    int count, omitted, clipped, read_error;
+} last_log;
+
+static void reset_log(const char *name)
 {
-    int start=selected>=3?selected-2:0;
+    last_log.count=last_log.omitted=last_log.clipped=last_log.read_error=0;
+    snprintf(last_log.title,sizeof(last_log.title),"%s",name);
+}
+
+#define MENU_ROWS 3
+#define MENU_TOP 100u
+#define MENU_STEP 68u
+
+/* The right gutter is reserved for scroll indicators. Draw actual arrow
+ * shapes rather than relying on characters that the bitmap font lacks. */
+static void menu_arrow(struct display *d, unsigned center_y, int up)
+{
+    const unsigned center_x=621, color=0x65d8c4;
+    const unsigned y=center_y-15;
+    for (unsigned i=0;i<10;++i) {
+        unsigned half=i+1;
+        unsigned row=up?y+2*i:y+28-2*i;
+        rect(d,center_x-half,row,2*half+1,2,color);
+    }
+    rect(d,center_x-4,up?y+20:y,9,10,color);
+}
+
+static void menu(struct display *d, int selected, int failed, int logs_available)
+{
+    int start=selected>=MENU_ROWS?selected-(MENU_ROWS-1):0;
     rect(d,0,0,640,360,0x14202a);
     rect(d,36,26,8,36,0x65d8c4);
     label(d,56,26,5,"A1200",0xf0f5f5);
     label(d,56,69,2,"HOMEBREW LAUNCHER",0xa3b6bf);
-    for (int i=0;i<3 && start+i<=count;++i) {
+    for (int i=0;i<MENU_ROWS && start+i<=count;++i) {
         int item=start+i;
         char disambiguated[64];
-        unsigned y=100+68u*(unsigned)i;
+        unsigned y=MENU_TOP+MENU_STEP*(unsigned)i;
         rect(d,36,y,568,65,item==selected?0x65d8c4:0x3a4b58);
         rect(d,39,y+3,562,59,item==selected?0x253f49:0x202e39);
         label(d,56,y+7,3,item==0?"AMIGA":menu_title(item-1,disambiguated,sizeof(disambiguated)),0xffffff);
         description(d,y+30,item==0?"RETURN TO STOCK CAROUSEL":titles[item-1].description);
     }
+    if (start>0)
+        menu_arrow(d,MENU_TOP+32,1);
+    if (start+MENU_ROWS<=count)
+        menu_arrow(d,MENU_TOP+MENU_STEP*(MENU_ROWS-1)+32,0);
     if (!count)
         label(d,36,185,2,"NO USB HOMEBREW TITLES FOUND",0xb4c9ce);
-    label(d,36,325,2,failed?"TITLE FAILED  SEE SERIAL CONSOLE":
-          "UP DOWN  ENTER  F5 REFRESH  ESC BACK",failed?0xff9477:0xc0d0d4);
+    if (failed) {
+        label(d,36,312,2,"TITLE FAILED - L FOR LOGS",0xff9477);
+        label(d,36,329,1,title_error,0xff9477);
+        label(d,36,343,1,"UP DOWN  ENTER RETRY  L LOGS  F5 REFRESH  ESC BACK",0xc0d0d4);
+    } else {
+        label(d,36,325,2,logs_available?
+              "UP DOWN  ENTER  F5 REFRESH  L LOGS  ESC BACK":
+              "UP DOWN  ENTER  F5 REFRESH  ESC BACK",0xc0d0d4);
+    }
+}
+
+static int log_last_page(void)
+{
+    return last_log.count>LOG_SCREEN_ROWS?last_log.count-LOG_SCREEN_ROWS:0;
+}
+
+static int log_scroll(int top, unsigned code)
+{
+    if (code==KEY_UP) --top;
+    else if (code==KEY_DOWN) ++top;
+    else if (code==KEY_PAGEUP) top-=LOG_SCREEN_ROWS;
+    else if (code==KEY_PAGEDOWN) top+=LOG_SCREEN_ROWS;
+    else if (code==KEY_HOME) top=0;
+    else if (code==KEY_END) top=log_last_page();
+    if (top<0) return 0;
+    if (top>log_last_page()) return log_last_page();
+    return top;
+}
+
+static void log_screen(struct display *d, int top)
+{
+    char info[96], range[64];
+    int end=top+LOG_SCREEN_ROWS;
+    if (end>last_log.count) end=last_log.count;
+    rect(d,0,0,640,360,0x14202a);
+    rect(d,36,18,8,25,0xff9477);
+    label(d,56,18,3,"TITLE LOGS",0xf0f5f5);
+    label(d,36,49,2,last_log.title,0xa3b6bf);
+    label(d,36,72,1,title_error,0xff9477);
+    rect(d,36,86,568,1,0x3a4b58);
+    if (!last_log.count)
+        label(d,36,99,1,last_log.read_error?
+              "COULD NOT READ CAPTURED OUTPUT.":"NO CHILD OUTPUT CAPTURED.",0xb4c9ce);
+    for (int i=top;i<end;++i)
+        label(d,36,99+11u*(unsigned)(i-top),1,last_log.rows[i],0xe4edef);
+    rect(d,36,319,568,1,0x3a4b58);
+    snprintf(info,sizeof(info),"LAST %d SOURCE LINES%s%s",LOG_SOURCE_LINES,
+             last_log.clipped?" - BYTE LIMIT REACHED":
+             last_log.omitted?" - EARLIER OUTPUT OMITTED":"",
+             last_log.read_error?" - READ ERROR":"");
+    if (last_log.count) label(d,36,325,1,info,0xa3b6bf);
+    snprintf(range,sizeof(range),"ROWS %d-%d / %d",last_log.count?top+1:0,end,last_log.count);
+    label(d,36,343,1,range,0xa3b6bf);
+    label(d,250,343,1,"UP DOWN / PGUP PGDN SCROLL   ESC BACK",0xc0d0d4);
 }
 
 static int copy_executable(const char *source, const char *dest)
@@ -618,7 +737,7 @@ static int copy_executable(const char *source, const char *dest)
     struct stat st;
     ssize_t n;
     size_t total=0;
-    in=open(source,O_RDONLY|O_NOFOLLOW|O_CLOEXEC);
+    in=open(source,O_RDONLY|O_NOFOLLOW|O_CLOEXEC|O_NONBLOCK);
     if (in<0) { perror(source); goto end; }
     if (fstat(in,&st)<0 || !S_ISREG(st.st_mode) || st.st_size<=0 ||
         st.st_size>128*1024*1024) {
@@ -648,36 +767,268 @@ end:
     return rc;
 }
 
-/* Arguments are literal, one per line. No shell evaluation or command strings. */
-static int read_args(const char *path, char storage[MAX_ARGS][ARG_SIZE],
-                     char **argv)
+/* Bundled shared objects are copied to executable temporary storage. Only
+ * regular files in lib/ are accepted; symlinks and subdirectories are rejected.
+ * Existing applications without lib/ retain their original launch behavior. */
+static int stage_libraries(const char *root, const char *dest)
 {
-    char line[ARG_SIZE+2];
-    int fd=open(path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW|O_NONBLOCK), n=0;
-    FILE *fp;
+    char source[PATH_MAX],from[PATH_MAX],to[PATH_MAX];
     struct stat st;
-    if (fd<0) {
-        if (errno==ENOENT) { argv[1]=NULL; return 0; }
-        perror(path); return -1;
+    DIR *dir;
+    struct dirent *ent;
+    uint64_t total=0;
+    int rc=-1, n=0;
+    if (join(source,sizeof(source),root,"lib")<0) return -1;
+    if (lstat(source,&st)<0) return errno==ENOENT?0:-1;
+    if (!S_ISDIR(st.st_mode)) return -1;
+    if (mkdir(dest,0700)<0) return -1;
+    dir=opendir(source);
+    if (!dir) return -1;
+    for (;;) {
+        errno=0;
+        ent=readdir(dir);
+        if (!ent) { if (!errno) rc=n?1:0; break; }
+        if (!strcmp(ent->d_name,".") || !strcmp(ent->d_name,"..")) continue;
+        if (join(from,sizeof(from),source,ent->d_name)<0 ||
+            join(to,sizeof(to),dest,ent->d_name)<0 ||
+            lstat(from,&st)<0 || !S_ISREG(st.st_mode) || st.st_size<=0 ||
+            (uint64_t)st.st_size>128u*1024u*1024u-total || n>=128 ||
+            !is_arm_elf(from) || copy_executable(from,to)<0) {
+            fprintf(stderr,"Cannot stage bundled library: %s\n",ent->d_name);
+            break;
+        }
+        total+=(uint64_t)st.st_size;
+        ++n;
     }
-    if (fstat(fd,&st)<0 || !S_ISREG(st.st_mode)) { close(fd); return -1; }
+    closedir(dir);
+    return rc;
+}
+
+static void remove_libraries(const char *path)
+{
+    DIR *dir=opendir(path);
+    struct dirent *ent;
+    char entry[PATH_MAX];
+    if (!dir) return;
+    while ((ent=readdir(dir))) {
+        if (!strcmp(ent->d_name,".") || !strcmp(ent->d_name,"..")) continue;
+        if (join(entry,sizeof(entry),path,ent->d_name)==0) unlink(entry);
+    }
+    closedir(dir);
+    rmdir(path);
+}
+
+/* Optional literal SDL environment settings, scoped to the launched child.
+ * No shell expansion. Use SDL_VIDEODRIVER=fbcon, SDL_FBDEV=/dev/fb0, etc. */
+static int read_sdl_env(const char *root)
+{
+    char path[PATH_MAX],line[1024];
+    struct stat st;
+    FILE *fp;
+    int fd,n=0,rc=-1;
+    if (join(path,sizeof(path),root,"env.txt")<0) return -1;
+    fd=open(path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW|O_NONBLOCK);
+    if (fd<0) return errno==ENOENT?0:-1;
+    if (fstat(fd,&st)<0 || !S_ISREG(st.st_mode) || st.st_size>16384) {
+        close(fd); return -1;
+    }
     fp=fdopen(fd,"r");
     if (!fp) { close(fd); return -1; }
     while (fgets(line,sizeof(line),fp)) {
-        size_t len=strcspn(line,"\r\n");
-        if (len>=ARG_SIZE || (!strchr(line,'\n') && !feof(fp))) {
-            fprintf(stderr,"Argument line too long: %s\n",path); fclose(fp); return -1;
-        }
-        line[len]=0;
-        if (!len || line[0]=='#') continue;
-        if (n>=MAX_ARGS) { fprintf(stderr,"Too many title arguments.\n"); fclose(fp); return -1; }
-        memcpy(storage[n],line,len+1);
-        argv[n+1]=storage[n]; ++n;
+        char *eq;
+        if (!strchr(line,'\n') && !feof(fp)) goto end;
+        line[strcspn(line,"\r\n")]=0;
+        if (!line[0] || line[0]=='#') continue;
+        eq=strchr(line,'=');
+        if (!eq || strncmp(line,"SDL_",4) || eq<=line+4 || ++n>32) goto end;
+        *eq++=0;
+        for (const char *v=line;*v;v++)
+            if (!isalnum((unsigned char)*v) && *v!='_') goto end;
+        if (setenv(line,eq,1)<0) goto end;
     }
-    if (ferror(fp)) { fclose(fp); return -1; }
+    if (!ferror(fp)) rc=0;
+end:
     fclose(fp);
+    return rc;
+}
+
+/* Copy the last source lines into display rows before unlinking output.log.
+ * Read only a bounded tail, preserve case/punctuation, and never interpret
+ * terminal control sequences or binary data as display commands. */
+static void capture_log(int fd)
+{
+    unsigned char buf[LOG_TAIL_BYTES];
+    struct stat st;
+    off_t offset;
+    size_t len=0, used=0, begin=0, end, col=0;
+    int lines=1;
+    last_log.count=last_log.omitted=last_log.clipped=last_log.read_error=0;
+    if (fstat(fd,&st)<0 || !S_ISREG(st.st_mode) || st.st_size<0) {
+        last_log.read_error=1; return;
+    }
+    if (!st.st_size) return;
+    offset=st.st_size>(off_t)sizeof(buf)?st.st_size-(off_t)sizeof(buf):0;
+    while (len<(size_t)(st.st_size-offset)) {
+        ssize_t n=pread(fd,buf+len,(size_t)(st.st_size-offset)-len,offset+(off_t)len);
+        if (n<0 && errno==EINTR) continue;
+        if (n<=0) { last_log.read_error=1; break; }
+        len+=(size_t)n;
+    }
+    /* Normalize CRLF and bare CR, including carriage-return progress messages. */
+    for (size_t i=0;i<len;++i) {
+        unsigned char c=buf[i];
+        if (c=='\r') {
+            if (i+1<len && buf[i+1]=='\n') continue;
+            c='\n';
+        }
+        buf[used++]=c;
+    }
+    if (!used) return;
+    end=used;
+    if (buf[end-1]=='\n') --end; /* A final newline is not an extra line. */
+    for (size_t i=end;i>0;--i) {
+        if (buf[i-1]=='\n' && ++lines>LOG_SOURCE_LINES) {
+            begin=i; break;
+        }
+    }
+    last_log.omitted=offset>0 || begin>0;
+    last_log.clipped=offset>0 && begin==0;
+    for (size_t i=begin;i<end;++i) {
+        unsigned char c=buf[i];
+        if (last_log.count>=LOG_MAX_ROWS) {
+            last_log.read_error=1; return;
+        }
+        if (c=='\n') {
+            last_log.rows[last_log.count][col]=0;
+            ++last_log.count; col=0;
+            continue;
+        }
+        unsigned cells=c=='\t'?4u-(unsigned)(col%4):1u;
+        if (c=='\t') c=' ';
+        else if (c<32 || c>126) c='?';
+        for (unsigned j=0;j<cells;++j) {
+            if (col==LOG_COLUMNS) {
+                last_log.rows[last_log.count][col]=0;
+                ++last_log.count; col=0;
+            }
+            if (last_log.count>=LOG_MAX_ROWS) {
+                last_log.read_error=1; return;
+            }
+            last_log.rows[last_log.count][col++]=(char)c;
+        }
+    }
+    if (last_log.count<LOG_MAX_ROWS) {
+        last_log.rows[last_log.count][col]=0;
+        ++last_log.count;
+    }
+}
+
+static void child_error(int fd, int status)
+{
+    if (WIFSIGNALED(status))
+        snprintf(title_error,sizeof(title_error),"Signal %d",WTERMSIG(status));
+    else
+        snprintf(title_error,sizeof(title_error),"Exit code %d",WIFEXITED(status)?WEXITSTATUS(status):-1);
+    capture_log(fd);
+    fprintf(stderr,"%s\n",title_error);
+    if (last_log.omitted) fprintf(stderr,"(earlier output omitted)\n");
+    for (int i=0;i<last_log.count;++i)
+        fprintf(stderr,"%s\n",last_log.rows[i]);
+}
+
+/* args.txt contains one command line (arguments only, not the executable).
+ * POSIX-style quoting and backslash escaping; no shell evaluation, expansion,
+ * globbing, comments or interpretation of shell operators. */
+#define ARGS_LINE_SIZE 32768
+
+static int parse_args_line(const char *line, char storage[MAX_ARGS][ARG_SIZE],
+                           char **argv)
+{
+    const char *p=line;
+    int n=0;
+    while (*p) {
+        size_t len=0;
+        int quote=0;
+        while (*p==' ' || *p=='\t') ++p;
+        if (!*p) break;
+        if (n>=MAX_ARGS) return -1;
+        while (*p) {
+            unsigned char c=(unsigned char)*p++;
+            if (!quote && (c==' ' || c=='\t')) break;
+            if (c=='\'' || c=='"') {
+                if (!quote) { quote=c; continue; }
+                if (quote==c) { quote=0; continue; }
+            }
+            if (c=='\\' && quote!='\'') {
+                if (!*p) return -1;
+                /* Inside double quotes, backslash only escapes these
+                 * characters, as in a POSIX shell. */
+                if (!quote || *p=='$' || *p=='`' || *p=='"' || *p=='\\')
+                    c=(unsigned char)*p++;
+            }
+            if (len>=ARG_SIZE-1) return -1;
+            storage[n][len++]=(char)c;
+        }
+        if (quote) return -1;
+        storage[n][len]=0;
+        argv[n+1]=storage[n];
+        ++n;
+    }
     argv[n+1]=NULL;
     return 0;
+}
+
+static int read_args(const char *path, char storage[MAX_ARGS][ARG_SIZE],
+                     char **argv)
+{
+    char line[ARGS_LINE_SIZE+1];
+    size_t len=0;
+    int fd=open(path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW|O_NONBLOCK), c, rc=-1;
+    FILE *fp;
+    struct stat st;
+    argv[1]=NULL;
+    if (fd<0) {
+        if (errno==ENOENT) return 0;
+        perror(path); return -1;
+    }
+    if (fstat(fd,&st)<0 || !S_ISREG(st.st_mode) ||
+        st.st_size>ARGS_LINE_SIZE+2) { close(fd); return -1; }
+    fp=fdopen(fd,"r");
+    if (!fp) { close(fd); return -1; }
+    while ((c=fgetc(fp))!=EOF) {
+        if (c=='\r') {
+            if (fgetc(fp)!='\n') goto end;
+            c='\n';
+        }
+        if (c=='\n') {
+            if (fgetc(fp)!=EOF) goto end; /* exactly one physical line */
+            break;
+        }
+        if (!c || len>=ARGS_LINE_SIZE) goto end;
+        line[len++]=(char)c;
+    }
+    if (ferror(fp)) goto end;
+    line[len]=0;
+    rc=parse_args_line(line,storage,argv);
+end:
+    fclose(fp);
+    if (rc<0) {
+        argv[1]=NULL;
+        fprintf(stderr,"Invalid args.txt: %s\n",path);
+    }
+    return rc;
+}
+
+/* Standalone executables have no sidecar arguments. Titles needing arguments
+ * must use a directory containing launch and the optional args.txt. */
+static int read_title_args(const struct title *t,
+                           char storage[MAX_ARGS][ARG_SIZE], char **argv)
+{
+    char path[PATH_MAX];
+    argv[1]=NULL;
+    if (!t->folder) return 0;
+    if (join(path,sizeof(path),t->path,"args.txt")<0) return -1;
+    return read_args(path,storage,argv);
 }
 static int display_unchanged(const struct display *d)
 {
@@ -694,35 +1045,69 @@ static int display_unchanged(const struct display *d)
 static int run_title(const struct title *t)
 {
     char staged_dir[]="/tmp/a1200-title-XXXXXX";
-    char exe[PATH_MAX], argsfile[PATH_MAX], staged[PATH_MAX];
+    char exe[PATH_MAX], staged[PATH_MAX], libdir[PATH_MAX], logfile[PATH_MAX];
     char arg_storage[MAX_ARGS][ARG_SIZE];
     char *args[MAX_ARGS+2];
     const char *cwd=t->folder?t->path:t->root;
-    int status,rc=-1,n;
+    int status,rc=-1,n,libs=0,logfd=-1;
     pid_t child;
+    reset_log(t->name);
+    snprintf(title_error,sizeof(title_error),"Cannot prepare title");
     if (t->folder) {
-        if (join(exe,sizeof(exe),t->path,"launch")<0 ||
-            join(argsfile,sizeof(argsfile),t->path,"args.txt")<0) return -1;
+        if (join(exe,sizeof(exe),t->path,"launch")<0) return -1;
     } else {
         n=snprintf(exe,sizeof(exe),"%s",t->path);
         if (n<0 || (size_t)n>=sizeof(exe)) return -1;
-        n=snprintf(argsfile,sizeof(argsfile),"%s.args",t->path);
-        if (n<0 || (size_t)n>=sizeof(argsfile)) return -1;
     }
-    if (!is_arm_elf(exe) || read_args(argsfile,arg_storage,args)<0) return -1;
-    if (!mkdtemp(staged_dir)) { perror("mkdtemp"); return -1; }
-    if (join(staged,sizeof(staged),staged_dir,"launch")<0) {
+    if (!is_arm_elf(exe)) {
+        snprintf(title_error,sizeof(title_error),"Missing or invalid ARM executable");
+        return -1;
+    }
+    if (read_title_args(t,arg_storage,args)<0) {
+        snprintf(title_error,sizeof(title_error),"Invalid args.txt");
+        return -1;
+    }
+    if (!mkdtemp(staged_dir)) {
+        snprintf(title_error,sizeof(title_error),"Cannot create temporary directory: %s",strerror(errno));
+        perror("mkdtemp"); return -1;
+    }
+    if (join(staged,sizeof(staged),staged_dir,"launch")<0 ||
+        join(libdir,sizeof(libdir),staged_dir,"lib")<0 ||
+        join(logfile,sizeof(logfile),staged_dir,"output.log")<0) {
         rmdir(staged_dir); return -1;
     }
-    if (copy_executable(exe,staged)<0 || !is_arm_elf(staged)) goto done;
+    if (copy_executable(exe,staged)<0 || !is_arm_elf(staged)) {
+        snprintf(title_error,sizeof(title_error),"Cannot stage title executable");
+        goto done;
+    }
+    if (t->folder && (libs=stage_libraries(t->path,libdir))<0) {
+        snprintf(title_error,sizeof(title_error),"Cannot stage bundled libraries");
+        goto done;
+    }
     if (stopping) goto done;
+    logfd=open(logfile,O_RDWR|O_CREAT|O_EXCL|O_CLOEXEC,0600);
+    if (logfd<0) {
+        snprintf(title_error,sizeof(title_error),"Cannot open output.log: %s",strerror(errno));
+        perror(logfile); goto done;
+    }
     args[0]=staged;
     printf("Launching %s from %s\n",t->name,cwd);
     fflush(stdout);
     child=fork();
-    if (child<0) { perror("fork"); goto done; }
+    if (child<0) {
+        snprintf(title_error,sizeof(title_error),"Cannot start child: %s",strerror(errno));
+        perror("fork"); goto done;
+    }
     if (child==0) {
+        if (dup2(logfd,STDERR_FILENO)<0 || dup2(logfd,STDOUT_FILENO)<0) _exit(126);
         if (chdir(cwd)<0) { perror(cwd); _exit(126); }
+        if (libs && setenv("LD_LIBRARY_PATH",libdir,1)<0) {
+            perror("setenv"); _exit(126);
+        }
+        if (t->folder && read_sdl_env(t->path)<0) {
+            fprintf(stderr,"Invalid env.txt: use SDL_NAME=value per line\n");
+            _exit(126);
+        }
         execv(staged,args);
         perror(staged);
         _exit(127);
@@ -730,10 +1115,19 @@ static int run_title(const struct title *t)
     for (;;) {
         if (stopping) kill(child,SIGTERM);
         if (waitpid(child,&status,0)==child) break;
-        if (errno!=EINTR) { perror("waitpid"); goto done; }
+        if (errno!=EINTR) {
+            snprintf(title_error,sizeof(title_error),"Cannot wait for child: %s",strerror(errno));
+            perror("waitpid");
+            capture_log(logfd);
+            goto done;
+        }
     }
     rc=WIFEXITED(status)&&WEXITSTATUS(status)==0?0:-1;
+    if (rc) child_error(logfd,status);
 done:
+    if (logfd>=0) close(logfd);
+    unlink(logfile);
+    remove_libraries(libdir);
     unlink(staged);
     rmdir(staged_dir);
     return rc;
@@ -748,8 +1142,9 @@ int main(int argc, char **argv)
     struct pollfd pfd;
     struct input_event ev;
     int keyboard=-1,grabbed=0,selected=0,failed=0,rc=1;
+    int logs_available=0,show_logs=0,log_top=0;
     if (argc>4) {
-        fprintf(stderr,"Usage: launcher [homebrew-directory [framebuffer [keyboard]]]\n");
+        fprintf(stderr,"Usage: hblauncher [homebrew-directory [framebuffer [keyboard]]]\n");
         return 1;
     }
     if (argc>1) root=argv[1];
@@ -766,7 +1161,7 @@ int main(int argc, char **argv)
     scan(root);
     printf("Launcher active; ESC returns to carousel.\n");
     pfd.fd=keyboard; pfd.events=POLLIN;
-    menu(&d,selected,failed);
+    menu(&d,selected,failed,logs_available);
     rc=0;
     while (!stopping) {
         int n=poll(&pfd,1,250);
@@ -777,19 +1172,39 @@ int main(int argc, char **argv)
         ssize_t nr=read(keyboard,&ev,sizeof(ev));
         if (nr<0 && (errno==EAGAIN||errno==EINTR)) continue;
         if (nr!=(ssize_t)sizeof(ev)) { rc=1; break; }
-        if (ev.type!=EV_KEY||ev.value!=1) continue;
+        if (ev.type!=EV_KEY || (ev.value!=1 &&
+            !(show_logs && ev.value==2 &&
+              (ev.code==KEY_UP || ev.code==KEY_DOWN ||
+               ev.code==KEY_PAGEUP || ev.code==KEY_PAGEDOWN)))) continue;
+        if (show_logs) {
+            if (ev.code==KEY_ESC) {
+                show_logs=0;
+                menu(&d,selected,failed,logs_available);
+            } else {
+                int top=log_scroll(log_top,ev.code);
+                if (top!=log_top) { log_top=top; log_screen(&d,log_top); }
+            }
+            continue;
+        }
+        if (ev.code==KEY_L && logs_available) {
+            show_logs=1;
+            log_top=log_last_page();
+            log_screen(&d,log_top);
+            continue;
+        }
         if (ev.code==KEY_ESC) break;
         if (ev.code==KEY_F5) {
-            scan(root); selected=0; failed=0; menu(&d,selected,failed);
+            scan(root); selected=0; failed=0; menu(&d,selected,failed,logs_available);
         } else if (ev.code==KEY_UP||ev.code==KEY_DOWN) {
             selected=(selected+(ev.code==KEY_UP?count:1))%(count+1);
-            failed=0; menu(&d,selected,failed);
+            failed=0; menu(&d,selected,failed,logs_available);
         } else if (ev.code==KEY_ENTER||ev.code==KEY_KPENTER) {
             if (!selected) break;
             /* Release the grab so the title can receive native input. */
             if (ioctl(keyboard,EVIOCGRAB,0)<0) { perror("release keyboard"); rc=1; break; }
             grabbed=0;
             failed=run_title(&titles[selected-1])<0;
+            logs_available=failed;
             if (stopping) break;
             if (!display_unchanged(&d)) {
                 fprintf(stderr,"Title changed framebuffer geometry; returning to carousel.\n");
@@ -798,7 +1213,7 @@ int main(int argc, char **argv)
             if (ioctl(keyboard,EVIOCGRAB,1)<0) { perror("re-grab keyboard"); rc=1; break; }
             grabbed=1;
             while (read(keyboard,&ev,sizeof(ev))==(ssize_t)sizeof(ev)) {}
-            menu(&d,selected,failed);
+            menu(&d,selected,failed,logs_available);
         }
     }
 out:
